@@ -1,11 +1,19 @@
-
-#include <iostream>
-//ÕâÀïĞ´ÕıÈ·µÄ´úÂëµÄmainº¯ÊıÇ°Í·µÄ²¿·Ö
-
-int main() {
-    
-    
-    //¾ßÌå´úÂë
-    puts("a");
-    return 0;
+#include<iostream>
+using namespace std;
+long long n, m, l, r, x, s[100010], f[100010][10], q[100010];//è¿™é‡Œè¦æ³¨æ„å¼€longlong
+int main()
+{
+	cin >> n >> m;
+	for (int i = 1;i <= n;i++) scanf("%lld", &x), s[i] = s[i - 1] + x;//æ±‚å‰ç¼€å’Œ
+	l = r = 1;
+	for (int i = 1;i <= n;i++)
+	{
+		f[i][0] = max(f[i - 1][0], f[i - 1][1]);//æ–¹ç¨‹
+		while (q[l] < i - m && l <= r) l++;//ç»´æŠ¤é˜Ÿé¦–
+		f[i][1] = f[q[l]][0] - s[q[l]] + s[i];//æ–¹ç¨‹
+		while (f[i][0] - s[i] > f[q[r]][0] - s[q[r]]) r--;//ç»´æŠ¤é˜Ÿå°¾
+		r++;q[r] = i;
+	}
+	cout << max(f[n][0], f[n][1]); //æœ€åä¸è¦å¿˜äº†å†æ¯”è¾ƒ
+	return 0;
 }
