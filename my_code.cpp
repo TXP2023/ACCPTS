@@ -13,15 +13,15 @@
 #include <ctype.h>
 #include <cstdarg>
 #include <climits>
+#include <math.h>
 #include <time.h>
 #include <iostream>
-#include <queue>
 #include <stdint.h>
 
 #define _FREAD        true
 #define MAX_INF       1e18
 #define MAX_NUM_SIZE  35
-#define MAXN          (size_t)(1e5+5)
+#define MAXN          (size_t)(5e4+5)
 
 typedef long long int ll;
 typedef unsigned long long int ull;
@@ -34,8 +34,14 @@ inline Type fread(Type* p = nullptr);
 template<typename Type>
 inline void fwrite(Type x);
 
-ll dp[MAXN], arr[MAXN], sum;
-ll n, k;
+struct Range {
+    ll l, r, id;
+};
+
+Range range[MAXN];
+ll arr[MAXN * 2];
+bool flag[MAXN];
+ll n, block_size, bucket[MAXN], ans;
 
 int main() {
 
@@ -47,32 +53,111 @@ int main() {
     clock_t start = clock();
 #endif // _RUN_TIME
 
-    fread(&n), fread(&k);
+    fread(&n);
 
-    for (size_t i = 1; i <= n; i++) {
+    for (size_t i = 1; i <= 2 * n; i++) {
         fread(&arr[i]);
-        sum += arr[i];
+        range[arr[i]].id = arr[i];
+        if (!range[arr[i]].l) {
+            range[arr[i]].l = i;
+        }
+        else {
+            range[arr[i]].r = i;
+        }
     }
 
-    std::deque<ll> que;
-    que.push_front(0);
+    block_size = std::sqrt(2 * n) + 1;
+
+    std::sort(range + 1, range + 1 + n, [](const Range& a, const Range& b) {
+        if (a.l / block_size + 1 == b.l / block_size + 1) {
+            if ((a.l / block_size + 1) & 1) {
+                return a.r < b.r;
+            }
+            else {
+                return a.r > b.r;
+            }
+        }
+        return a.l / block_size + 1 < b.l / block_size + 1;
+        });
+
+    ll cnt = 0;
+    ll l = 1, r = 0;
+    //对n/2+1个排序
     for (size_t i = 1; i <= n; i++) {
-        while (!que.empty() && i - que.front() > k + 1) {
-            que.pop_front();
+        ll rL = range[i].l, rR = range[i].r;
+
+        while (l < rL) {
+            if (bucket[arr[l]] == 2) {
+                --bucket[arr[l]];
+                if (!flag[arr[l]]) {
+                    ++cnt;
+                }
+            }
+            else {
+                --bucket[arr[l]];
+                if (!flag[arr[l]]) {
+                    --cnt;
+                }
+            }
+            ++l;
         }
-        dp[i] = dp[que.front()] + arr[i];
-        while (!que.empty() && arr[i] < que.back()) {
-            que.pop_back();
+        while (l > rL) {
+            --l;
+            if (bucket[arr[l]] == 1) {
+                ++bucket[arr[l]];
+                //--cnt;
+                if (!flag[arr[l]]) {
+                    --cnt;
+                }
+            }
+            else {
+                ++bucket[arr[l]];
+                //++cnt;
+                if (!flag[arr[l]]) {
+                    ++cnt;
+                }
+            }
         }
-        que.push_back(i);
+        while (r > rR) {
+            if (bucket[arr[r]] == 1) {
+                --bucket[arr[r]];
+                //--cnt;
+                if (!flag[arr[r]]) {
+                    --cnt;
+                }
+            }
+            else {
+                --bucket[arr[r]];
+                //++cnt;
+                if (!flag[arr[r]]) {
+                    ++cnt;
+                }
+            }
+            --r;
+        }
+        while (r < rR) {
+            ++r;
+            if (bucket[arr[r]] == 1) {
+                ++bucket[arr[r]];
+                //--cnt;
+                if (!flag[arr[r]]) {
+                    --cnt;
+                }
+            }
+            else {
+                ++bucket[arr[r]];
+                //++cnt;
+                if (!flag[arr[r]]) {
+                    ++cnt;
+                }
+            }
+        }
+        ans += cnt;
+        flag[range[i].id] = true;
+        bucket[range[i].id] = 0;
     }
 
-    ll minest = MAX_INF;
-    for (size_t i = n; i >= n - k; i--) {
-        minest = std::min(dp[i], minest);
-    }
-
-    printf("%lld\n", sum - minest);
+    printf("%lld\n", ans);
 
 
 #ifdef _RUN_TIME
@@ -123,7 +208,7 @@ inline void fwrite(Type x) {
 
 /**
  *              ,----------------,              ,---------,
- *         ,--------h---------------,          ,"        ,"|
+ *         ,-----------------------,          ,"        ,"|
  *       ,"                      ,"|        ,"        ,"  |
  *      +-----------------------+  |      ,"        ,"    |
  *      |  .-----------------.  |  |     +---------+      |
